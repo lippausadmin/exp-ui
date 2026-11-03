@@ -203,12 +203,16 @@ export function MultiSelectValue({
       return;
     }
 
+    // Só o primeiro item encolhe: os outros são escondidos (viram "+N") até ele caber
+    // inteiro. Sozinho, o primeiro item trunca em vez de virar só "+1".
+    const firstLabel = items[0]?.querySelector<HTMLElement>('span');
+    const fits = () =>
+      containerElement.scrollWidth <= containerElement.clientWidth &&
+      (firstLabel == null || firstLabel.scrollWidth <= firstLabel.clientWidth);
+
     let amount = 0;
-    // O primeiro item nunca é escondido: ele trunca, em vez de virar só "+1".
     for (let i = items.length - 1; i >= 1; i--) {
-      if (containerElement.scrollWidth <= containerElement.clientWidth) {
-        break;
-      }
+      if (fits()) break;
 
       const child = items[i]!;
       amount = items.length - i;
@@ -268,7 +272,7 @@ export function MultiSelectValue({
           <Badge
             variant="outline"
             data-selected-item
-            className="group flex min-w-0 shrink items-center gap-1 px-1.5 text-[10px]"
+            className="group flex shrink-0 items-center gap-1 px-1.5 text-[10px] first:min-w-0 first:shrink"
             key={value}
             onClick={
               clickToRemove
