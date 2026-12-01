@@ -28,6 +28,9 @@ export { PageTitle } from "./components/shared/page-title";
 export type { PageTitleProps } from "./components/shared/page-title";
 export { Table as DataTable } from "./components/shared/table";
 export type { ColumnDef, DataTableProps } from "./components/shared/table";
+export { Tooltip } from "./components/shared/tooltip";
+export type { TooltipProps } from "./components/shared/tooltip";
+export { Skeleton } from "./components/ui/skeleton";
 export { Button, buttonVariants } from "./components/ui/button";
 export type { ButtonProps } from "./components/ui/button";
 export {
