@@ -1,7 +1,7 @@
 {
   "name": "@syno/exp-ui",
   "private": true,
-  "version": "0.1.10",
+  "version": "0.1.11",
   "type": "module",
   "main": "./dist/exp-ui.cjs",
   "module": "./dist/exp-ui.js",
@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/exp-ui.js",
       "require": "./dist/exp-ui.cjs"
+    },
+    "./import": {
+      "types": "./dist/import.d.ts",
+      "import": "./dist/import.js",
+      "require": "./dist/import.cjs"
     },
     "./style.css": "./dist/exp-ui.css"
   },
@@ -25,6 +30,7 @@
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/compat-css.mjs",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "prepare": "npm run build"
   },
@@ -72,6 +78,7 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.65.0",
     "vite": "^8.2.0",
-    "vite-plugin-dts": "^5.0.3"
+    "vite-plugin-dts": "^5.0.3",
+    "vitest": "^5.1.2"
   }
 }

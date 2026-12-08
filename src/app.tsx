@@ -21,6 +21,7 @@ import { useState } from "react";
 import * as Yup from "yup";
 
 import { DatePicker } from "@/components/shared/date-picker";
+import { ImportDrawer } from "@/components/shared/import-drawer";
 import { ModalAlert } from "@/components/shared/modal/modal-alert";
 import {
   ModalImport,
@@ -33,6 +34,11 @@ import {
 import { Select, type Option } from "@/components/shared/select";
 import { Table, type ColumnDef } from "@/components/shared/table";
 import { Button } from "@/components/ui/button";
+import type { CsvRow } from "@/lib/csv";
+import {
+  IMPORT_FIRST_DATA_LINE,
+  type ImportPreview,
+} from "@/lib/import-preview";
 import {
   Sidebar,
   SidebarContent,
@@ -291,6 +297,66 @@ function SidebarNavSection({
   );
 }
 
+const drawerTemplate = {
+  filename: "clientes-modelo.csv",
+  header: ["codigo", "cliente", "cidade"],
+  rows: [
+    { codigo: "1021", cliente: "Mercado Santa Luzia", cidade: "Curitiba" },
+    { codigo: "", cliente: "Cliente novo", cidade: "Londrina" },
+  ],
+};
+
+const existingCustomers: Record<string, string> = {
+  "1021": "Mercado Santa Luzia",
+  "1022": "Distribuidora Vale Norte",
+};
+
+// Prévia assíncrona de exemplo (simula a conferência no servidor).
+async function buildCustomersPreview(
+  _header: readonly string[],
+  rows: readonly CsvRow[],
+): Promise<ImportPreview> {
+  await new Promise((resolve) => setTimeout(resolve, 800));
+
+  return {
+    lines: rows.map((raw, index) => {
+      const line = index + IMPORT_FIRST_DATA_LINE;
+      const record = raw.cliente ?? "";
+      if (!record.trim()) {
+        return {
+          line,
+          raw,
+          record,
+          status: "erro",
+          outcome: "Cliente: obrigatório",
+        };
+      }
+      const current = raw.codigo ? existingCustomers[raw.codigo] : undefined;
+      if (raw.codigo && current === undefined) {
+        return {
+          line,
+          raw,
+          record,
+          status: "erro",
+          outcome: `Código ${raw.codigo} não encontrado`,
+        };
+      }
+      if (current === undefined) {
+        return { line, raw, record, status: "nova", outcome: "Cria" };
+      }
+      return current === record
+        ? { line, raw, record, status: "igual", outcome: "Já está assim" }
+        : {
+            line,
+            raw,
+            record,
+            status: "altera",
+            outcome: `Muda: cliente ${current} → ${record}`,
+          };
+    }),
+  };
+}
+
 const App = () => {
   const [date, setDate] = useState<Date | undefined>();
   const [selectedOption, setSelectedOption] = useState<Option | undefined>();
@@ -301,6 +367,7 @@ const App = () => {
   const [selectedRows, setSelectedRows] = useState<Set<CustomerRow>>(new Set());
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [lastModalAction, setLastModalAction] = useState("nenhuma");
   const [lastImportResult, setLastImportResult] = useState(
     "nenhum arquivo importado",
@@ -491,6 +558,13 @@ const App = () => {
                 >
                   Abrir ModalImport
                 </Button>
+                <Button
+                  variant="main-outline"
+                  className="rounded-full"
+                  onClick={() => setIsDrawerOpen(true)}
+                >
+                  Abrir ImportDrawer
+                </Button>
               </div>
 
               <div className="grid gap-2 text-sm text-muted-foreground md:grid-cols-2">
@@ -518,6 +592,20 @@ const App = () => {
         description="Este modal usa AlertDialog e deve respeitar os tokens do tema atual."
         onCancel={() => setLastModalAction("cancelado")}
         onConfirm={() => setLastModalAction("confirmado")}
+      />
+
+      <ImportDrawer
+        open={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        recordLabel="Cliente"
+        template={drawerTemplate}
+        errorsFilename="clientes-linhas-com-erro.csv"
+        delimiter="auto"
+        buildPreview={buildCustomersPreview}
+        onApply={async ({ lines }) => {
+          setLastImportResult(`${lines.length} linha(s) pela ImportDrawer`);
+          return true;
+        }}
       />
 
       <ModalImport<ImportPreviewRow>

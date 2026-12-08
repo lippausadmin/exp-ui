@@ -23,15 +23,20 @@ export default defineConfig({
   },
   build: {
     lib: {
-      entry: "src/index.ts",
+      // `import` (CSV e prévia da importação) é uma entrada pura: sem React,
+      // sem CSS e sem "use client", para ser usada também no servidor.
+      entry: { "exp-ui": "src/index.ts", import: "src/import.ts" },
       name: "ExpUi",
-      fileName: "exp-ui",
+      fileName: (format, entryName) =>
+        `${entryName}.${format === "es" ? "js" : "cjs"}`,
+      cssFileName: "exp-ui",
       formats: ["es", "cjs"],
     },
     rollupOptions: {
       external: ["react", "react-dom", "react/jsx-runtime"],
       output: {
-        banner: '"use client";',
+        banner: (chunk) =>
+          chunk.isEntry && chunk.name === "exp-ui" ? '"use client";' : "",
         globals: {
           react: "React",
           "react-dom": "ReactDOM",

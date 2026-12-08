@@ -83,3 +83,30 @@ body {
     border-color: var(--color-border);
   }
 }
+
+/* ImportDrawer: entra e sai pela direita, com os mesmos valores que a gaveta
+   tinha no Leader (tailwindcss-animate: 150ms ease, opacidade 0, translateX
+   100% e escala 0,95). Fica aqui, e não em classes do plugin, para não depender
+   do plugin de animação do projeto que usa a lib. A classe repetida vence as
+   classes animate-in/animate-out do DialogContent. */
+@keyframes exp-import-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0) scale3d(0.95, 0.95, 0.95);
+  }
+}
+
+@keyframes exp-import-drawer-exit {
+  to {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0) scale3d(0.95, 0.95, 0.95);
+  }
+}
+
+.exp-import-drawer.exp-import-drawer[data-state="open"] {
+  animation: exp-import-drawer-enter 150ms ease;
+}
+
+.exp-import-drawer.exp-import-drawer[data-state="closed"] {
+  animation: exp-import-drawer-exit 150ms ease;
+}
