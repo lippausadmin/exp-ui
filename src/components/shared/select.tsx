@@ -2,6 +2,7 @@ import { Tooltip } from "@/components/shared/tooltip";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { matchesSearch } from "@/lib/search";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { CheckIcon, ChevronDown, InfoIcon, SearchIcon, XIcon } from "lucide-react";
 import { forwardRef, useMemo, useState } from "react";
@@ -63,8 +64,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
 
     const filtered = useMemo(() => {
       if (!searchTerm.trim()) return options;
-      const lower = searchTerm.toLowerCase();
-      return options.filter((opt) => opt.label.toLowerCase().includes(lower));
+      return options.filter((opt) => matchesSearch(opt.label, searchTerm));
     }, [options, searchTerm]);
 
     const virtualizer = useVirtualizer({

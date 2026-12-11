@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/multiselect";
 import { PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { matchesSearch } from "@/lib/search";
 import { CheckIcon, InfoIcon, SearchIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -259,11 +260,10 @@ function VirtualizedContent({
 
   const filtered = useMemo(() => {
     if (!searchValue.trim()) return options;
-    const lower = searchValue.trim().toLowerCase();
     return options.filter(
       (opt) =>
-        opt.label.toLowerCase().includes(lower) ||
-        (searchByValue && `${opt.value}`.toLowerCase().includes(lower)),
+        matchesSearch(opt.label, searchValue) ||
+        (searchByValue && matchesSearch(`${opt.value}`, searchValue)),
     );
   }, [options, searchValue, searchByValue]);
 
