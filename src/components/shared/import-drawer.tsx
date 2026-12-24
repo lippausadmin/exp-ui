@@ -24,6 +24,8 @@ import {
   type ImportLineStatus,
   type ImportPreview,
   type ImportPreviewLine,
+  type ImportSummaryLabels,
+  summarizeImport,
 } from "@/lib/import-preview";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +51,8 @@ export type ImportDrawerProps = {
   }) => Promise<boolean>;
   /** Separador na leitura do arquivo. Padrão `','`; `'auto'` aceita `,` ou `;`. */
   delimiter?: CsvDelimiterOption;
+  /** Textos do resumo da prévia por situação, com singular e plural (ex.: "foco novo", "focos novos"). Situação sem texto usa o padrão. */
+  summaryLabels?: ImportSummaryLabels;
 };
 
 type LoadedFile = {
@@ -119,6 +123,7 @@ export function ImportDrawer({
   buildPreview,
   onApply,
   delimiter,
+  summaryLabels,
 }: ImportDrawerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -313,39 +318,17 @@ export function ImportDrawer({
             className="flex flex-wrap gap-2 text-xs font-medium"
             aria-label="Resumo da prévia"
           >
-            <li
-              className={cn(
-                "rounded-full px-3 py-1",
-                statusStyles.nova.className,
-              )}
-            >
-              {counts.nova} {counts.nova === 1 ? "nova" : "novas"}
-            </li>
-            <li
-              className={cn(
-                "rounded-full px-3 py-1",
-                statusStyles.altera.className,
-              )}
-            >
-              {counts.altera} {counts.altera === 1 ? "alterada" : "alteradas"}
-            </li>
-            <li
-              className={cn(
-                "rounded-full px-3 py-1",
-                statusStyles.igual.className,
-              )}
-            >
-              {counts.igual} {counts.igual === 1 ? "igual" : "iguais"}{" "}
-              (ignoradas)
-            </li>
-            <li
-              className={cn(
-                "rounded-full px-3 py-1",
-                statusStyles.erro.className,
-              )}
-            >
-              {counts.erro} com erro
-            </li>
+            {summarizeImport(counts, summaryLabels).map(({ status, text }) => (
+              <li
+                key={status}
+                className={cn(
+                  "rounded-full px-3 py-1",
+                  statusStyles[status].className,
+                )}
+              >
+                {text}
+              </li>
+            ))}
           </ul>
         )}
 

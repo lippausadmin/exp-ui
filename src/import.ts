@@ -13,9 +13,11 @@ export {
   buildErrorRows,
   countImportLines,
   describeChanges,
+  summarizeImport,
 } from "./lib/import-preview";
 export type {
   ImportLineStatus,
   ImportPreview,
   ImportPreviewLine,
+  ImportSummaryLabels,
 } from "./lib/import-preview";

@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   ChevronUp,
   ChevronDown,
+  ChevronsUpDown,
   CheckCircle2,
   XCircle,
   Loader2Icon,
@@ -110,6 +111,13 @@ export type DataTableProps<T> = {
     columnKey: keyof T | (string & {}),
     direction: "asc" | "desc" | null,
   ) => void;
+  /** Mostra a seta neutra nas colunas ordenáveis que não estão ordenadas. Padrão: false */
+  showSortHint?: boolean;
+  /** Ordem já aplicada aos dados na montagem (ex.: vinda da URL), para a seta começar certa */
+  initialSort?: {
+    columnKey: keyof T | (string & {});
+    direction: "asc" | "desc";
+  };
   /** Callback executado quando uma linha é clicada */
   onRowClick?: (row: T, index: number) => void;
   /** Callback executado quando uma linha recebe duplo clique */
@@ -151,6 +159,8 @@ export function Table<T extends object>({
   groupedHeaders,
   rowStyle,
   onSortChange,
+  showSortHint = false,
+  initialSort,
   onRowClick,
   onRowDoubleClick,
   enablePagination = true,
@@ -174,7 +184,7 @@ export function Table<T extends object>({
   const [sortState, setSortState] = React.useState<{
     columnKey: keyof T | (string & {});
     direction: "asc" | "desc" | null;
-  } | null>(null);
+  } | null>(initialSort ?? null);
 
   const sortedData = React.useMemo(() => {
     if (!sortState) return data;
@@ -253,11 +263,12 @@ export function Table<T extends object>({
   };
 
   const getSortSymbol = (col: ColumnDef<T>) => {
-    if (sortState?.columnKey !== col.accessorKey) return null;
-    if (sortState?.direction === "asc")
-      return <ChevronUp className="h-4 w-4" />;
-    if (sortState?.direction === "desc")
-      return <ChevronDown className="h-4 w-4" />;
+    const direction =
+      sortState?.columnKey === col.accessorKey ? sortState?.direction : null;
+    if (direction === "asc") return <ChevronUp className="h-4 w-4" />;
+    if (direction === "desc") return <ChevronDown className="h-4 w-4" />;
+    if (showSortHint && col.sortable && col.accessorKey)
+      return <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />;
     return null;
   };
 

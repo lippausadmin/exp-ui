@@ -5,6 +5,7 @@ import {
   countImportLines,
   describeChanges,
   type ImportPreviewLine,
+  summarizeImport,
 } from "@/lib/import-preview";
 
 // Vem de tests/components/shared/list-components.test.ts do Leader.
@@ -40,6 +41,41 @@ describe("prévia da importação", () => {
       igual: 1,
       erro: 1,
     });
+  });
+
+  it("resume com os textos de sempre", () => {
+    const texts = (counts: Parameters<typeof summarizeImport>[0]) =>
+      summarizeImport(counts).map(({ text }) => text);
+
+    expect(texts({ nova: 3, altera: 0, igual: 2, erro: 0 })).toEqual([
+      "3 novas",
+      "0 alteradas",
+      "2 iguais (ignoradas)",
+      "0 com erro",
+    ]);
+    expect(texts({ nova: 1, altera: 1, igual: 1, erro: 1 })).toEqual([
+      "1 nova",
+      "1 alterada",
+      "1 igual (ignoradas)",
+      "1 com erro",
+    ]);
+  });
+
+  it("resume com os textos da tela e mantém o padrão no que faltar", () => {
+    expect(
+      summarizeImport(
+        { nova: 1, altera: 2, igual: 0, erro: 0 },
+        {
+          nova: { one: "foco novo", many: "focos novos" },
+          altera: { one: "foco alterado", many: "focos alterados" },
+        },
+      ),
+    ).toEqual([
+      { status: "nova", text: "1 foco novo" },
+      { status: "altera", text: "2 focos alterados" },
+      { status: "igual", text: "0 iguais (ignoradas)" },
+      { status: "erro", text: "0 com erro" },
+    ]);
   });
 
   it("monta o CSV das linhas com erro com a coluna motivo", () => {

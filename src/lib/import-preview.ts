@@ -32,6 +32,37 @@ export function countImportLines(lines: readonly ImportPreviewLine[]) {
   return counts;
 }
 
+export type ImportSummaryLabels = Partial<
+  Record<ImportLineStatus, { one: string; many: string }>
+>;
+
+const defaultSummaryLabels: Required<ImportSummaryLabels> = {
+  nova: { one: "nova", many: "novas" },
+  altera: { one: "alterada", many: "alteradas" },
+  igual: { one: "igual (ignoradas)", many: "iguais (ignoradas)" },
+  erro: { one: "com erro", many: "com erro" },
+};
+
+const summaryOrder: readonly ImportLineStatus[] = [
+  "nova",
+  "altera",
+  "igual",
+  "erro",
+];
+
+/** Resumo da prévia, na ordem da gaveta: "3 novas", "0 alteradas"... */
+export function summarizeImport(
+  counts: Readonly<Record<ImportLineStatus, number>>,
+  labels: ImportSummaryLabels = {},
+) {
+  return summaryOrder.map((status) => {
+    const { one, many } = labels[status] ?? defaultSummaryLabels[status];
+    const count = counts[status];
+
+    return { status, text: `${count} ${count === 1 ? one : many}` };
+  });
+}
+
 export function buildErrorRows(
   header: readonly string[],
   lines: readonly ImportPreviewLine[],
