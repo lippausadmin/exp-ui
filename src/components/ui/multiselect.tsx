@@ -170,6 +170,10 @@ export function MultiSelectTrigger({
   );
 }
 
+// Limite de itens desenhados quando o excedente vira "+N". A medição custa caro por item:
+// com milhares marcados ("(Todos)" menos um), desenhar todos trava a tela.
+const maxRenderedItems = 50;
+
 export function MultiSelectValue({
   placeholder,
   clickToRemove = true,
@@ -188,6 +192,11 @@ export function MultiSelectValue({
 
   const shouldWrap = overflowBehavior === 'wrap' || (overflowBehavior === 'wrap-when-open' && open);
 
+  const registeredValues = Array.from(selectedValues).filter((value) => items.has(value));
+  const renderedValues = shouldWrap ? registeredValues : registeredValues.slice(0, maxRenderedItems);
+  const notRenderedAmount = registeredValues.length - renderedValues.length;
+  const hiddenAmount = overflowAmount + notRenderedAmount;
+
   const checkOverflow = useCallback(() => {
     if (valueRef.current == null) return;
 
@@ -195,7 +204,7 @@ export function MultiSelectValue({
     const overflowElement = overflowRef.current;
     const items = containerElement.querySelectorAll<HTMLElement>('[data-selected-item]');
 
-    if (overflowElement != null) overflowElement.style.display = 'none';
+    if (overflowElement != null) overflowElement.style.display = notRenderedAmount > 0 ? 'inline-flex' : 'none';
     items.forEach((child) => child.style.removeProperty('display'));
 
     if (shouldWrap) {
@@ -221,7 +230,7 @@ export function MultiSelectValue({
     }
 
     setOverflowAmount((current) => (current === amount ? current : amount));
-  }, [shouldWrap]);
+  }, [shouldWrap, notRenderedAmount]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(checkOverflow);
@@ -266,35 +275,33 @@ export function MultiSelectValue({
       ref={handleResize}
       className={cn('flex w-full gap-1.5 overflow-hidden', shouldWrap && 'h-full flex-wrap', className)}
     >
-      {[...Array.from(selectedValues)]
-        .filter((value) => items.has(value))
-        .map((value) => (
-          <Badge
-            variant="outline"
-            data-selected-item
-            className="group flex shrink-0 items-center gap-1 px-1.5 text-[10px] first:min-w-0 first:shrink"
-            key={value}
-            onClick={
-              clickToRemove
-                ? (e) => {
-                    e.stopPropagation();
-                    toggleValue(value);
-                  }
-                : undefined
-            }
-          >
-            <span className="min-w-0 truncate">{items.get(value)}</span>
-            {clickToRemove && <XIcon className="text-muted-foreground group-hover:text-destructive shrink-0" />}
-          </Badge>
-        ))}
+      {renderedValues.map((value) => (
+        <Badge
+          variant="outline"
+          data-selected-item
+          className="group flex shrink-0 items-center gap-1 px-1.5 text-[10px] first:min-w-0 first:shrink"
+          key={value}
+          onClick={
+            clickToRemove
+              ? (e) => {
+                  e.stopPropagation();
+                  toggleValue(value);
+                }
+              : undefined
+          }
+        >
+          <span className="min-w-0 truncate">{items.get(value)}</span>
+          {clickToRemove && <XIcon className="text-muted-foreground group-hover:text-destructive shrink-0" />}
+        </Badge>
+      ))}
       <Badge
         ref={overflowRef}
         style={{
-          display: overflowAmount > 0 && !shouldWrap ? 'inline-flex' : 'none',
+          display: hiddenAmount > 0 && !shouldWrap ? 'inline-flex' : 'none',
         }}
         variant="outline"
       >
-        +{overflowAmount}
+        +{hiddenAmount}
       </Badge>
     </div>
   );
