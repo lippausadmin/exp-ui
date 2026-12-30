@@ -46,12 +46,14 @@ export function MultiSelect({
   defaultValues,
   onValuesChange,
   single = false,
+  modal = true,
 }: {
   children: ReactNode;
   values?: string[];
   defaultValues?: string[];
   onValuesChange?: (values: string[]) => void;
   single?: boolean;
+  modal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [internalValues, setInternalValues] = useState(new Set<string>(values ?? defaultValues));
@@ -117,7 +119,7 @@ export function MultiSelect({
         setAll,
       }}
     >
-      <Popover open={open} onOpenChange={setOpen} modal={true}>
+      <Popover open={open} onOpenChange={setOpen} modal={modal}>
         {children}
       </Popover>
     </MultiSelectContext.Provider>

@@ -33,6 +33,8 @@ export type SelectProps = {
   maxRenderedOptions?: number;
   clearable?: boolean;
   className?: string;
+  /** Com a lista aberta, bloqueia os cliques no resto da página. Padrão: true */
+  modal?: boolean;
 };
 
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(
@@ -53,6 +55,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
       width,
       containerClassName,
       className,
+      modal = true,
     },
     ref,
   ) => {
@@ -111,7 +114,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             setOpen(isOpen);
             if (!isOpen) setSearchTerm("");
           }}
-          modal
+          modal={modal}
         >
           <PopoverTrigger asChild>
             <button

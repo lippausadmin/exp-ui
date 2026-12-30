@@ -64,6 +64,8 @@ export type MultiSelectProps = {
   searchByValue?: boolean;
   /** Mensagem quando não há nenhuma opção. Padrão: a mesma da pesquisa sem resultado */
   emptyOptionsMessage?: string;
+  /** Com a lista aberta, bloqueia os cliques no resto da página. Padrão: true */
+  modal?: boolean;
 };
 
 export function MultiSelect({
@@ -84,6 +86,7 @@ export function MultiSelect({
   selectAll,
   searchByValue = false,
   emptyOptionsMessage,
+  modal = true,
 }: MultiSelectProps) {
   const selectAllLabel = selectAll
     ? (typeof selectAll === "object" && selectAll.label) || "(Todos)"
@@ -134,6 +137,7 @@ export function MultiSelect({
         defaultValues={normalizedDefaultValue}
         values={normalizedValue}
         onValuesChange={handleChange}
+        modal={modal}
       >
         <MultiSelectTrigger
           onBlur={onBlur}

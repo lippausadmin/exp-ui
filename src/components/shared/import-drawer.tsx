@@ -21,6 +21,8 @@ import {
 import {
   buildErrorRows,
   countImportLines,
+  decideImport,
+  describeNotImported,
   type ImportLineStatus,
   type ImportPreview,
   type ImportPreviewLine,
@@ -48,11 +50,18 @@ export type ImportDrawerProps = {
     header: string[];
     rows: CsvRow[];
     lines: ImportPreviewLine[];
-  }) => Promise<boolean>;
+  }) => Promise<boolean | ImportDrawerResult>;
+  /** Libera a importação das linhas válidas quando há linhas com erro. Padrão: desligado, qualquer erro bloqueia o arquivo inteiro. */
+  allowPartial?: boolean;
   /** Separador na leitura do arquivo. Padrão `','`; `'auto'` aceita `,` ou `;`. */
   delimiter?: CsvDelimiterOption;
   /** Textos do resumo da prévia por situação, com singular e plural (ex.: "foco novo", "focos novos"). Situação sem texto usa o padrão. */
   summaryLabels?: ImportSummaryLabels;
+};
+
+export type ImportDrawerResult = {
+  /** Linhas que não foram gravadas, com o motivo em `outcome`. Com alguma, a gaveta continua aberta para mostrá-las. */
+  notImported: ImportPreviewLine[];
 };
 
 type LoadedFile = {
@@ -124,9 +133,13 @@ export function ImportDrawer({
   onApply,
   delimiter,
   summaryLabels,
+  allowPartial = false,
 }: ImportDrawerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<LoadedFile | null>(null);
+  const [notImported, setNotImported] = useState<ImportPreviewLine[] | null>(
+    null,
+  );
   const [applying, setApplying] = useState(false);
   const applyingRef = useRef(false);
   // Cada arquivo escolhido (ou o fechamento) invalida a leitura anterior, para
@@ -134,17 +147,21 @@ export function ImportDrawer({
   const requestRef = useRef(0);
 
   const checking = file !== null && file.preview === null;
-  const lines = file?.preview?.lines ?? [];
+  const readLines = file?.preview?.lines ?? [];
+  const lines = notImported ?? readLines;
   const counts = countImportLines(lines);
   const fileError = file?.preview?.fileError;
-  const hasErrors = Boolean(fileError) || counts.erro > 0;
-  const toWrite = counts.nova + counts.altera;
+  const decision = decideImport({ lines, fileError }, allowPartial);
+  const notice = notImported
+    ? describeNotImported(notImported.length)
+    : decision.notice;
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0];
     event.target.value = "";
     if (!chosen) return;
 
+    setNotImported(null);
     requestRef.current += 1;
     const request = requestRef.current;
     const isCurrent = () => request === requestRef.current;
@@ -205,11 +222,14 @@ export function ImportDrawer({
     if (applyingRef.current) return;
     requestRef.current += 1;
     setFile(null);
+    setNotImported(null);
     onClose();
   }
 
   async function apply() {
-    if (applyingRef.current || checking || hasErrors || toWrite === 0) return;
+    if (applyingRef.current || checking || notImported || !decision.canApply) {
+      return;
+    }
 
     applyingRef.current = true;
     setApplying(true);
@@ -222,7 +242,9 @@ export function ImportDrawer({
           (line) => line.status === "nova" || line.status === "altera",
         ),
       });
-      if (done) {
+      if (typeof done === "object" && done.notImported.length > 0) {
+        setNotImported(done.notImported);
+      } else if (done) {
         applyingRef.current = false;
         close();
       }
@@ -242,13 +264,9 @@ export function ImportDrawer({
     ? "Importar"
     : checking
       ? "Conferindo..."
-      : hasErrors
-        ? "Corrija os erros para importar"
-        : toWrite === 0
-          ? "Nada a importar"
-          : applying
-            ? "Importando..."
-            : `Importar ${toWrite.toLocaleString("pt-BR")}`;
+      : applying
+        ? "Importando..."
+        : decision.label;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
@@ -262,7 +280,7 @@ export function ImportDrawer({
               ? "Escolha um arquivo CSV no layout do modelo."
               : checking
                 ? `${file.name} · conferindo...`
-                : `${file.name} · ${lines.length.toLocaleString("pt-BR")} ${lines.length === 1 ? "linha lida" : "linhas lidas"}`}
+                : `${file.name} · ${readLines.length.toLocaleString("pt-BR")} ${readLines.length === 1 ? "linha lida" : "linhas lidas"}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -313,7 +331,7 @@ export function ImportDrawer({
           </p>
         )}
 
-        {file && !checking && !fileError && (
+        {file && !checking && !fileError && !notImported && (
           <ul
             className="flex flex-wrap gap-2 text-xs font-medium"
             aria-label="Resumo da prévia"
@@ -332,15 +350,14 @@ export function ImportDrawer({
           </ul>
         )}
 
-        {hasErrors && file && (
+        {notice && file && !checking && (
           <div
             className="flex items-start gap-2 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-sm text-[#b91c1c]"
             role="alert"
           >
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>
-              {fileError ??
-                "Nada será importado enquanto houver erro. Corrija as linhas e escolha o arquivo de novo."}{" "}
+              {notice}{" "}
               {counts.erro > 0 && (
                 <button
                   type="button"
@@ -354,7 +371,7 @@ export function ImportDrawer({
           </div>
         )}
 
-        {file && !hasErrors && toWrite === 0 && lines.length > 0 && (
+        {file && !notice && !decision.canApply && lines.length > 0 && (
           <p className="rounded-md bg-[#F1F5F9] px-3 py-2 text-sm text-[#475569]">
             Todas as linhas já estão assim; nada muda.
           </p>
@@ -363,7 +380,9 @@ export function ImportDrawer({
         {lines.length > 0 && (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-              Prévia · nada é gravado até você aplicar
+              {notImported
+                ? "Linhas não importadas"
+                : "Prévia · nada é gravado até você aplicar"}
             </p>
             <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-[var(--border)]">
               <table className="w-full table-fixed text-sm">
@@ -379,7 +398,7 @@ export function ImportDrawer({
                       {recordLabel}
                     </th>
                     <th className="px-2 py-2 text-left font-medium">
-                      O que acontece
+                      {notImported ? "Motivo" : "O que acontece"}
                     </th>
                   </tr>
                 </thead>
@@ -440,19 +459,19 @@ export function ImportDrawer({
             onClick={close}
             disabled={applying}
           >
-            Cancelar
+            {notImported ? "Fechar" : "Cancelar"}
           </Button>
-          <Button
-            type="button"
-            variant="main"
-            className="rounded-full"
-            onClick={() => void apply()}
-            disabled={
-              !file || checking || hasErrors || toWrite === 0 || applying
-            }
-          >
-            {mainLabel}
-          </Button>
+          {!notImported && (
+            <Button
+              type="button"
+              variant="main"
+              className="rounded-full"
+              onClick={() => void apply()}
+              disabled={!file || checking || !decision.canApply || applying}
+            >
+              {mainLabel}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

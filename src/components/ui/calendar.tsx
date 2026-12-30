@@ -20,7 +20,8 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: R
           "relative inline-flex h-8 items-center gap-1 rounded-md bg-background text-[13px] font-bold capitalize",
         dropdown: "absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0",
         chevron: "size-3 text-foreground",
-        nav: "absolute right-0 top-0 flex items-center gap-1",
+        // z-10: a legenda do mês é relative e vem depois no DOM; sem ele, cobre as setas.
+        nav: "absolute right-0 top-0 z-10 flex items-center gap-1",
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
           "size-7 border-0 bg-transparent p-0 shadow-none opacity-60 hover:bg-transparent hover:opacity-100",

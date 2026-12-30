@@ -16,7 +16,10 @@ export type {
 export { ModalAlert } from "./components/shared/modal/modal-alert";
 export type { ModalAlertProps } from "./components/shared/modal/modal-alert";
 export { ImportDrawer } from "./components/shared/import-drawer";
-export type { ImportDrawerProps } from "./components/shared/import-drawer";
+export type {
+  ImportDrawerProps,
+  ImportDrawerResult,
+} from "./components/shared/import-drawer";
 export * from "./import";
 export { ModalImport } from "./components/shared/modal/modal-import";
 export type {

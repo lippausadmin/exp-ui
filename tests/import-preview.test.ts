@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildErrorRows,
   countImportLines,
+  decideImport,
   describeChanges,
+  describeNotImported,
   type ImportPreviewLine,
   summarizeImport,
 } from "@/lib/import-preview";
@@ -99,5 +101,87 @@ describe("prévia da importação", () => {
         { column: "tipo_ativo", from: "", to: "G" },
       ]),
     ).toBe("Muda: seq_ativo 1 → 7; tipo_ativo (vazio) → G");
+  });
+});
+
+describe("o que a gaveta permite importar", () => {
+  const line = (status: ImportPreviewLine["status"]): ImportPreviewLine => ({
+    line: 2,
+    status,
+    record: "A",
+    outcome: "",
+    raw: {},
+  });
+  const blockedNotice =
+    "Nada será importado enquanto houver erro. Corrija as linhas e escolha o arquivo de novo.";
+
+  it("sem a opção, qualquer erro bloqueia o arquivo inteiro", () => {
+    const blocked = {
+      canApply: false,
+      label: "Corrija os erros para importar",
+      notice: blockedNotice,
+    };
+    expect(decideImport({ lines: [line("nova"), line("erro")] })).toEqual(
+      blocked,
+    );
+    expect(decideImport({ lines: [line("erro")] })).toEqual(blocked);
+    expect(decideImport({ lines: [line("igual"), line("erro")] })).toEqual(
+      blocked,
+    );
+  });
+
+  it("com a opção, importa as válidas e avisa quantas ficam de fora", () => {
+    expect(
+      decideImport(
+        { lines: [line("nova"), line("altera"), line("erro"), line("erro")] },
+        true,
+      ),
+    ).toEqual({
+      canApply: true,
+      label: "Importar 2",
+      notice: "2 linhas com erro não serão importadas.",
+    });
+    expect(
+      decideImport({ lines: [line("nova"), line("erro")] }, true).notice,
+    ).toBe("1 linha com erro não será importada.");
+  });
+
+  it("com a opção e sem linha a gravar, não há o que importar", () => {
+    const nothing = {
+      canApply: false,
+      label: "Nada a importar",
+      notice:
+        "Nenhuma linha a importar. Corrija as linhas com erro e escolha o arquivo de novo.",
+    };
+    expect(decideImport({ lines: [line("erro")] }, true)).toEqual(nothing);
+    expect(
+      decideImport({ lines: [line("igual"), line("erro")] }, true),
+    ).toEqual(nothing);
+  });
+
+  it.each([false, true])(
+    "sem erro nas linhas ou com erro no arquivo, a opção não muda nada (%s)",
+    (allowPartial) => {
+      expect(decideImport({ lines: [line("nova")] }, allowPartial)).toEqual({
+        canApply: true,
+        label: "Importar 1",
+      });
+      expect(decideImport({ lines: [line("igual")] }, allowPartial)).toEqual({
+        canApply: false,
+        label: "Nada a importar",
+      });
+      expect(
+        decideImport({ lines: [], fileError: "Falta uma coluna." }, allowPartial),
+      ).toEqual({
+        canApply: false,
+        label: "Corrija os erros para importar",
+        notice: "Falta uma coluna.",
+      });
+    },
+  );
+
+  it("descreve as linhas não importadas", () => {
+    expect(describeNotImported(1)).toBe("1 linha não foi importada.");
+    expect(describeNotImported(3)).toBe("3 linhas não foram importadas.");
   });
 });

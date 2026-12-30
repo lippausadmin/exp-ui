@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { addYears, endOfYear, format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { forwardRef, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -125,7 +125,8 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
                 formatWeekdayName: (weekday) => format(weekday, "EEEEE", { locale: ptBR }).toUpperCase(),
               }}
               startMonth={fromDate}
-              endMonth={toDate}
+              // Sem endMonth, o react-day-picker para em dezembro do ano atual.
+              endMonth={toDate ?? endOfYear(addYears(new Date(), 1))}
               disabled={[
                 ...(fromDate ? [{ before: fromDate }] : []),
                 ...(toDate ? [{ after: toDate }] : []),
